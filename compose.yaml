@@ -1,0 +1,13 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      - POSTGRES_DB=tracking
+      - POSTGRES_PASSWORD=tracking
+      - POSTGRES_USER=tracking
+    ports:
+      - "5436:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+volumes:
+  db-data:
