@@ -1,0 +1,90 @@
+// Tracking: trolleys send their position, a dashboard shows them moving and alerts when one leaves its zones
+// Paste into https://dbdiagram.io/d to see the diagram.
+// Same rules as drive / erp:
+//   - ids are bigint identity, dates are timestamptz
+//   - enums are varchar + CHECK, mapped with @Enumerated(EnumType.STRING)
+//   - the Flyway migrations are the source of truth, this file is the picture
+
+Project tracking {
+  database_type: 'PostgreSQL'
+}
+
+// ---------------------------------------------------------------- login (done: V1, V2)
+
+Enum user_role {
+  ADMIN [note: 'manages users, trolleys and zones']
+  OPERATOR [note: 'sees everything, assigns trolleys to zones']
+  VIEWER [note: 'sees everything, changes nothing']
+}
+
+Table users {
+  id bigint [pk, increment]
+  email varchar(255) [not null, unique, note: 'CHECK: lower case']
+  password_hash varchar(255) [not null]
+  first_name varchar(150) [not null]
+  last_name varchar(150) [not null]
+  role user_role [not null]
+  active boolean [not null, default: true]
+  last_login_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz
+}
+
+Table session {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  refresh_token_hash varchar(64) [not null, unique]
+  user_agent varchar(500)
+  ip varchar(45)
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    user_id
+  }
+}
+
+// ---------------------------------------------------------------- trolleys and zones (next: V3, V4, V5)
+
+Table trolley {
+  id bigint [pk, increment]
+  code varchar(50) [not null, unique, note: 'printed on the trolley, e.g. TR-001']
+  name varchar(150) [not null]
+  active boolean [not null, default: true, note: 'deactivated, never deleted']
+  last_seen_at timestamptz [note: 'null until the first position arrives']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz
+}
+
+Table zone {
+  id bigint [pk, increment]
+  name varchar(150) [not null, unique]
+  center_latitude "double precision" [not null, note: 'CHECK: -90 to 90']
+  center_longitude "double precision" [not null, note: 'CHECK: -180 to 180']
+  radius_meters integer [not null, note: 'CHECK: > 0. A zone is a circle for now, polygons come with PostGIS']
+  active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz
+}
+
+Table trolley_zone {
+  trolley_id bigint [not null]
+  zone_id bigint [not null]
+
+  indexes {
+    (trolley_id, zone_id) [pk]
+    zone_id
+  }
+
+  Note: 'The zones a trolley is allowed in. No row = no restriction.'
+}
+
+// ---------------------------------------------------------------- relations
+
+Ref: session.user_id > users.id [delete: cascade]
+Ref: trolley_zone.trolley_id > trolley.id [delete: cascade]
+Ref: trolley_zone.zone_id > zone.id [delete: cascade]
+
+// Later, not designed yet: positions (step 2), alerts and trip history (step 5)
