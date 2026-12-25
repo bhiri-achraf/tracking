@@ -79,11 +79,11 @@ class TrolleyControllerTest {
     }
     @Test
     void viewerCannotUpdateTrolley() throws Exception {
-        mvc.perform(put("/api/trolley")
+        mvc.perform(put("/api/trolley/1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_VIEWER")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"code":"TR-100","name":"Trolley 100"}
+                                {"code":"TR-100","name":"Trolley 100", "active":true}
                                 """))
                 .andExpect(status().isForbidden());
     }
