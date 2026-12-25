@@ -123,5 +123,15 @@ class TrolleyControllerTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(zoneId));
     }
+    @Test
+    void viewerCannotSetTrolleyZones() throws Exception {
+        mvc.perform(put("/api/trolley/1/zones")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_VIEWER")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"zoneIds":[1]}
+                                """))
+                .andExpect(status().isForbidden());
+    }
 
 }
