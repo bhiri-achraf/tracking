@@ -44,9 +44,6 @@ class ZoneControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(false));
 
-        // TODO 1: copy the block above, but send a PUT to /api/zone/1
-        //         and add "active":false to the JSON
-        // TODO 2: expect isOk(), and $.active to be false
     }
 
 

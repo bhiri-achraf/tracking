@@ -5,16 +5,22 @@ import com.tracking.tracking.common.exception.NotFoundException;
 import com.tracking.tracking.common.web.PageResponse;
 import com.tracking.tracking.common.web.Paging;
 import com.tracking.tracking.trolley.dto.CreateTrolleyRequest;
+import com.tracking.tracking.trolley.dto.SetZonesRequest;
 import com.tracking.tracking.trolley.dto.TrolleyResponse;
 import com.tracking.tracking.trolley.dto.UpdateTrolleyRequest;
 import com.tracking.tracking.trolley.entity.Trolley;
 import com.tracking.tracking.trolley.repository.TrolleyRepository;
+import com.tracking.tracking.zone.dto.ZoneResponse;
+import com.tracking.tracking.zone.entity.Zone;
+import com.tracking.tracking.zone.repository.ZoneRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -30,6 +36,7 @@ public class TrolleyService {
     );
 
     private final TrolleyRepository trolleyRepository;
+    private final ZoneRepository zoneRepository;
 
     public PageResponse<TrolleyResponse> findAll(int page, int size, String sort) {
         Pageable pageable = Paging.of(page, size, sort, SORTABLE, Sort.by("name"));
@@ -65,6 +72,16 @@ public class TrolleyService {
         trolley.setCode(cleanCode(request.code()));
         trolley.setActive(request.active());
         return TrolleyResponse.from(trolleyRepository.saveAndFlush(trolley));
+    }
+    @Transactional
+    public List<ZoneResponse> setZones(long id, SetZonesRequest request) {
+        Trolley trolley = getByIdOrThrow(id);
+        List<Zone> zones = zoneRepository.findAllById(request.zoneIds());
+        if (zones.size() != request.zoneIds().size()) {
+            throw new NotFoundException("Zone not found");
+        }
+        trolley.setZones(new HashSet<>(zones));
+        return zones.stream().map(ZoneResponse::from).toList();
     }
 
 
