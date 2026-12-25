@@ -1,5 +1,6 @@
 package com.tracking.tracking;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,17 +26,19 @@ class ZoneControllerTest {
     @Test
     void adminCanDeactivateZone() throws Exception {
         // 1. create a zone: it starts active
-        mvc.perform(post("/api/zone")
+        String body = mvc.perform(post("/api/zone")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name":"Parking","centerLatitude":35.8,"centerLongitude":10.6,"radiusMeters":200}
                                 """))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.active").value(true));
+                .andExpect(jsonPath("$.active").value(true))
+                .andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(body, "$.id");
 
         // 2. deactivate it
-        mvc.perform(put("/api/zone/{id}", 1)
+        mvc.perform(put("/api/zone/{id}", id)
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
