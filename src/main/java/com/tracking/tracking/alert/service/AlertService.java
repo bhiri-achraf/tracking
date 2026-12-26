@@ -10,7 +10,7 @@ import com.tracking.tracking.trolley.dto.TrolleyPositionDto;
 import com.tracking.tracking.trolley.entity.Trolley;
 import com.tracking.tracking.trolley.repository.TrolleyPositionRepository;
 import com.tracking.tracking.trolley.repository.TrolleyRepository;
-import com.tracking.tracking.zone.entity.Zone;
+import com.tracking.tracking.zone.repository.ZoneRepository;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,7 +20,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -31,6 +30,7 @@ public class AlertService {
     private final TrolleyRepository trolleyRepository;
     private final TrolleyPositionRepository trolleyPositionRepository;
     private final AlertRepository alertRepository;
+    private final ZoneRepository zoneRepository;
 
     // opens an alert when the trolley leaves its zones, closes it when it comes back
 // opens an alert when the trolley leaves its zones, closes it when it comes back
@@ -43,7 +43,8 @@ public class AlertService {
             return Optional.empty();
         }
 
-        boolean outside = isOutside(trolley, position);
+        boolean outside = zoneRepository.isOutsideZones(
+                trolley.getId(), position.latitude(), position.longitude());
         Optional<Alert> open = alertRepository.findByTrolleyIdAndReturnedAtIsNull(trolley.getId());
 
         if (outside && open.isEmpty()) {
@@ -75,10 +76,4 @@ public class AlertService {
     }
 
 
-    // no active zone = the trolley may go everywhere
-    private boolean isOutside(Trolley trolley, TrolleyPositionDto position) {
-        List<Zone> zones = trolley.getZones().stream().filter(Zone::isActive).toList();
-        return !zones.isEmpty() && zones.stream()
-                .noneMatch(zone -> zone.contains(position.latitude(), position.longitude()));
-    }
 }
