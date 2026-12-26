@@ -60,4 +60,9 @@ public class TrolleyController {
     public List<TrolleyPositionResponse> findLatestPositions() {
         return trolleyPositionService.findLatest();
     }
+
+    @GetMapping("/{id}/zones")
+    public List<ZoneResponse> findZones(@PathVariable long id) {
+        return trolleyService.findZones(id);
+    }
 }

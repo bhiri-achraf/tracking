@@ -122,6 +122,12 @@ class TrolleyControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(zoneId));
+        // 4. a viewer can read the zones of the trolley
+        mvc.perform(get("/api/trolley/{id}/zones", trolleyId)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_VIEWER"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(zoneId));
     }
     @Test
     void viewerCannotSetTrolleyZones() throws Exception {

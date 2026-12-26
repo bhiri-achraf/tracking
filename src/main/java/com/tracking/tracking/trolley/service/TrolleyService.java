@@ -19,10 +19,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 
 @Service
 @Transactional(readOnly = true)
@@ -46,6 +43,13 @@ public class TrolleyService {
 
     public TrolleyResponse findById(long id) {
         return TrolleyResponse.from(getByIdOrThrow(id));
+    }
+
+    public List<ZoneResponse> findZones(long id) {
+        return getByIdOrThrow(id).getZones().stream()
+                .map(ZoneResponse::from)
+                .sorted(Comparator.comparing(ZoneResponse::name))
+                .toList();
     }
 
 
