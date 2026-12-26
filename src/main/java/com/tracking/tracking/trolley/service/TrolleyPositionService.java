@@ -39,7 +39,10 @@ public class TrolleyPositionService {
 
         trolley.setLastSeenAt(now);
         TrolleyPositionResponse saved = TrolleyPositionResponse.from(trolleyPositionRepository.save(position));
-        latestPositionStore.update(saved);
+        // a late message must not replace a newer position
+        if (!trolleyPositionRepository.existsByTrolleyIdAndRecordedAtAfter(trolley.getId(), request.recordedAt())) {
+            latestPositionStore.update(saved);
+        }
         return saved;
 
     }

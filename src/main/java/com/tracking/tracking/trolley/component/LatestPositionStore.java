@@ -25,47 +25,47 @@ public class LatestPositionStore {
     private final StringRedisTemplate redis;
     private final JsonMapper jsonMapper;
 
-    // empty = no copy in Redis now
+    // empty = no full copy in Redis now
     public List<TrolleyPositionResponse> findAll() {
         try {
-            return redis.<String, String>opsForHash().values(KEY).stream()
-                    .map(this::read)
-                    .toList();
+            List<String> values = redis.<String, String>opsForHash().values(KEY);
+            // no expiry = only the trolleys that moved since the last copy, not all of them
+            if (redis.getExpire(KEY) < 0) {
+                return List.of();
+            }
+            return values.stream().map(this::read).toList();
         } catch (DataAccessException e) {
             log.warn("Redis does not answer: {}", e.getMessage());
             return List.of();
         }
     }
 
-    // a new copy, from PostgreSQL
+    // all the positions, from PostgreSQL: now the copy is full, and it gets an expiry
     public void fill(List<TrolleyPositionResponse> positions) {
         try {
-            positions.forEach(this::put);
+            // IfAbsent: what is already there was just sent by the trolley, so it is newer
+            positions.forEach(position -> redis.opsForHash().putIfAbsent(KEY, id(position), write(position)));
             redis.expire(KEY, MAX_AGE);
         } catch (DataAccessException e) {
             log.warn("Redis does not answer: {}", e.getMessage());
         }
     }
 
-    // one new position
+    // the newest position of one trolley
     public void update(TrolleyPositionResponse position) {
         try {
-            String current = redis.<String, String>opsForHash().get(KEY, String.valueOf(position.trolleyId()));
-            if (current != null && read(current).recordedAt().isAfter(position.recordedAt())) {
-                return; // a late message: Redis already has a newer position
-            }
-            put(position);
-            // no expiry = there was no full copy: remove it, the next read makes one
-            if (redis.getExpire(KEY) < 0) {
-                redis.delete(KEY);
-            }
+            redis.opsForHash().put(KEY, id(position), write(position));
         } catch (DataAccessException e) {
             log.warn("Redis does not answer: {}", e.getMessage());
         }
     }
 
-    private void put(TrolleyPositionResponse position) {
-        redis.opsForHash().put(KEY, String.valueOf(position.trolleyId()), jsonMapper.writeValueAsString(position));
+    private String id(TrolleyPositionResponse position) {
+        return String.valueOf(position.trolleyId());
+    }
+
+    private String write(TrolleyPositionResponse position) {
+        return jsonMapper.writeValueAsString(position);
     }
 
     private TrolleyPositionResponse read(String json) {

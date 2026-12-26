@@ -56,12 +56,12 @@ public class TrolleyPositionTest {
                 .andExpect(jsonPath("$[?(@.trolleyId == " + id + ")].latitude").value(35.82))
                 .andExpect(jsonPath("$[?(@.trolleyId == " + id + ")].longitude").value(10.64));
         // 4. now Redis has a copy: a newer position changes it, a late one does not
-        trolleyPositionService.save("TR-300", new TrolleyPositionDto(35.84, 10.66, time.plusSeconds(30)));
-        trolleyPositionService.save("TR-300", new TrolleyPositionDto(35.83, 10.65, time.plusSeconds(20)));
+        trolleyPositionService.save("TR-300", new TrolleyPositionDto(35.86, 10.66, time.plusSeconds(30)));
+        trolleyPositionService.save("TR-300", new TrolleyPositionDto(35.85, 10.65, time.plusSeconds(20)));
         mvc.perform(get("/api/trolley/positions")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_VIEWER"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.trolleyId == " + id + ")].latitude").value(35.84));
+                .andExpect(jsonPath("$[?(@.trolleyId == " + id + ")].latitude").value(35.86));
     }
     @Test
     void historyIsTheRouteBetweenTwoTimes() throws Exception {
