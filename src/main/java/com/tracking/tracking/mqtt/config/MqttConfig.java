@@ -1,6 +1,7 @@
 package com.tracking.tracking.mqtt.config;
 
 import com.hivemq.client.mqtt.mqtt5.Mqtt5Client;
+import com.tracking.tracking.mqtt.component.PositionListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,14 +30,14 @@ public class MqttConfig {
     }
 
     @Bean
-    public IntegrationFlow positionFlow(Mqtt5ClientManager mqttClient) {
+    public IntegrationFlow positionFlow(Mqtt5ClientManager mqttClient, PositionListener positionListener) {
         var positions = new Mqtt5MessageDrivenChannelAdapter(mqttClient, "trolley/+/position");
         positions.setPayloadType(String.class);
 
         return IntegrationFlow.from(positions)
-                .handle(message -> log.info("Received {} on {}",
-                        message.getPayload(),
-                        message.getHeaders().get(MqttHeaders.RECEIVED_TOPIC)))
+                .handle(message -> positionListener.receive(
+                        (String) message.getHeaders().get(MqttHeaders.RECEIVED_TOPIC),
+                        (String) message.getPayload()))
                 .get();
     }
 }
