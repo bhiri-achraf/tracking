@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 5s # read the numbers every 5 seconds
+
+scrape_configs:
+  - job_name: tracking
+    metrics_path: /actuator/prometheus
+    static_configs:
+      # host.docker.internal = your computer, seen from inside a container
+      - targets: ["host.docker.internal:8087"]
