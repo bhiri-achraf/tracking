@@ -2,6 +2,7 @@ package com.tracking.tracking.trolley.service;
 
 import com.tracking.tracking.common.exception.BadRequestException;
 import com.tracking.tracking.common.exception.NotFoundException;
+import com.tracking.tracking.trolley.component.LatestPositionStore;
 import com.tracking.tracking.trolley.dto.TrolleyPositionDto;
 import com.tracking.tracking.trolley.dto.TrolleyPositionResponse;
 import com.tracking.tracking.trolley.entity.Trolley;
@@ -22,6 +23,7 @@ public class TrolleyPositionService {
     private final TrolleyRepository trolleyRepository;
     private final TrolleyPositionRepository trolleyPositionRepository;
     private static final Duration MAX_HISTORY = Duration.ofHours(24);
+    private final LatestPositionStore latestPositionStore;
 
     @Transactional
     public TrolleyPositionResponse save(String code, TrolleyPositionDto request){
@@ -36,15 +38,23 @@ public class TrolleyPositionService {
         position.setReceivedAt(now);
 
         trolley.setLastSeenAt(now);
-        return TrolleyPositionResponse.from(trolleyPositionRepository.save(position));
+        TrolleyPositionResponse saved = TrolleyPositionResponse.from(trolleyPositionRepository.save(position));
+        latestPositionStore.update(saved);
+        return saved;
 
     }
 
     @Transactional(readOnly = true)
     public List<TrolleyPositionResponse> findLatest() {
-        return trolleyPositionRepository.findLatest().stream()
+        List<TrolleyPositionResponse> copy = latestPositionStore.findAll();
+        if (!copy.isEmpty()) {
+            return copy;
+        }
+        List<TrolleyPositionResponse> latest = trolleyPositionRepository.findLatest().stream()
                 .map(TrolleyPositionResponse::from)
                 .toList();
+        latestPositionStore.fill(latest);
+        return latest;
     }
 
     // where the trolley went between two times
