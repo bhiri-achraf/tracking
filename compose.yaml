@@ -15,5 +15,9 @@ services:
     command: mosquitto -c /mosquitto-no-auth.conf
     ports:
       - "127.0.0.1:1883:1883"
+  kafka:
+    image: apache/kafka:4.4.0
+    ports:
+      - "127.0.0.1:9092:9092"
 volumes:
   db-data:
