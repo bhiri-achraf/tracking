@@ -11,6 +11,7 @@ public interface TrolleyRepository extends JpaRepository<Trolley, Long> {
     boolean existsByCode(String code);
     Page<Trolley> findAll(Pageable pageable);
     boolean existsByCodeAndIdNot(String code, Long id);
+    Optional<Trolley> findByCode(String code);
 
 
 }
