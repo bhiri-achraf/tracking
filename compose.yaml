@@ -21,5 +21,9 @@ services:
     image: apache/kafka:4.4.0
     ports:
       - "127.0.0.1:9092:9092"
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6380:6379"
 volumes:
   db-data:
