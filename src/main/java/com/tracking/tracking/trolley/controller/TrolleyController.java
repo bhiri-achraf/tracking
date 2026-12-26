@@ -1,10 +1,8 @@
 package com.tracking.tracking.trolley.controller;
 
 import com.tracking.tracking.common.web.PageResponse;
-import com.tracking.tracking.trolley.dto.CreateTrolleyRequest;
-import com.tracking.tracking.trolley.dto.SetZonesRequest;
-import com.tracking.tracking.trolley.dto.TrolleyResponse;
-import com.tracking.tracking.trolley.dto.UpdateTrolleyRequest;
+import com.tracking.tracking.trolley.dto.*;
+import com.tracking.tracking.trolley.service.TrolleyPositionService;
 import com.tracking.tracking.trolley.service.TrolleyService;
 import com.tracking.tracking.zone.dto.ZoneResponse;
 import jakarta.validation.Valid;
@@ -21,6 +19,7 @@ import java.util.List;
 public class TrolleyController {
 
     private final TrolleyService trolleyService;
+    private final TrolleyPositionService trolleyPositionService;
 
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -55,5 +54,10 @@ public class TrolleyController {
     @PutMapping("/{id}/zones")
     public List<ZoneResponse> setZones(@PathVariable long id, @Valid @RequestBody SetZonesRequest request) {
         return trolleyService.setZones(id, request);
+    }
+
+    @GetMapping("/positions")
+    public List<TrolleyPositionResponse> findLatestPositions() {
+        return trolleyPositionService.findLatest();
     }
 }

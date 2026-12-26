@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -34,5 +35,12 @@ public class TrolleyPositionService {
         trolley.setLastSeenAt(now);
         return TrolleyPositionResponse.from(trolleyPositionRepository.save(position));
 
+    }
+
+    @Transactional(readOnly = true)
+    public List<TrolleyPositionResponse> findLatest() {
+        return trolleyPositionRepository.findLatest().stream()
+                .map(TrolleyPositionResponse::from)
+                .toList();
     }
 }
