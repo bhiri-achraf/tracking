@@ -6,6 +6,7 @@ import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -18,6 +19,7 @@ public class PositionListener {
     private final JsonMapper jsonMapper;
     private final Validator validator;
     private final TrolleyPositionService trolleyPositionService;
+    private final KafkaTemplate<String, String> kafkaTemplate;
 
     public void receive(String topic, String json){
         try{
@@ -28,6 +30,12 @@ public class PositionListener {
                 return;
             }
             trolleyPositionService.save(code,position);
+            kafkaTemplate.send("trolley-positions",code,json)
+                    .whenComplete((result,error)->{
+                        if(error!=null){
+                            log.warn("Position of {} not send to kafka: {}",code,error.getMessage());
+                        }
+                    });
         } catch(Exception e){
             log.warn("Position ignored on {}: {}", topic, e.getMessage());
         }
