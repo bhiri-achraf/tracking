@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.List;
 
 @RestController
@@ -64,5 +65,13 @@ public class TrolleyController {
     @GetMapping("/{id}/zones")
     public List<ZoneResponse> findZones(@PathVariable long id) {
         return trolleyService.findZones(id);
+    }
+    @GetMapping("/{id}/positions")
+    public List<TrolleyPositionResponse> findHistory(
+            @PathVariable long id,
+            @RequestParam Instant from,
+            @RequestParam Instant to
+    ) {
+        return trolleyPositionService.findHistory(id, from, to);
     }
 }

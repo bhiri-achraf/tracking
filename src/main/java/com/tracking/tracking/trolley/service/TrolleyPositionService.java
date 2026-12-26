@@ -1,5 +1,6 @@
 package com.tracking.tracking.trolley.service;
 
+import com.tracking.tracking.common.exception.BadRequestException;
 import com.tracking.tracking.common.exception.NotFoundException;
 import com.tracking.tracking.trolley.dto.TrolleyPositionDto;
 import com.tracking.tracking.trolley.dto.TrolleyPositionResponse;
@@ -11,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
@@ -19,6 +21,7 @@ import java.util.List;
 public class TrolleyPositionService {
     private final TrolleyRepository trolleyRepository;
     private final TrolleyPositionRepository trolleyPositionRepository;
+    private static final Duration MAX_HISTORY = Duration.ofHours(24);
 
     @Transactional
     public TrolleyPositionResponse save(String code, TrolleyPositionDto request){
@@ -40,6 +43,25 @@ public class TrolleyPositionService {
     @Transactional(readOnly = true)
     public List<TrolleyPositionResponse> findLatest() {
         return trolleyPositionRepository.findLatest().stream()
+                .map(TrolleyPositionResponse::from)
+                .toList();
+    }
+
+    // where the trolley went between two times
+    @Transactional(readOnly = true)
+    public List<TrolleyPositionResponse> findHistory(long trolleyId, Instant from, Instant to) {
+        if (!from.isBefore(to)) {
+            throw new BadRequestException("The start must be before the end");
+        }
+        if (Duration.between(from, to).compareTo(MAX_HISTORY) > 0) {
+            throw new BadRequestException("Choose 24 hours or less");
+        }
+        if (!trolleyRepository.existsById(trolleyId)) {
+            throw new NotFoundException("Trolley not found");
+        }
+        return trolleyPositionRepository
+                .findByTrolleyIdAndRecordedAtBetweenOrderByRecordedAtAscIdAsc(trolleyId, from, to)
+                .stream()
                 .map(TrolleyPositionResponse::from)
                 .toList();
     }

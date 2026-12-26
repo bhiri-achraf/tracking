@@ -56,5 +56,41 @@ public class TrolleyPositionTest {
                 .andExpect(jsonPath("$[?(@.trolleyId == " + id + ")].latitude").value(35.82))
                 .andExpect(jsonPath("$[?(@.trolleyId == " + id + ")].longitude").value(10.64));
     }
+    @Test
+    void historyIsTheRouteBetweenTwoTimes() throws Exception {
+        // 1. create a trolley
+        String body = mvc.perform(post("/api/trolley")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"code":"TR-301","name":"Trolley 301"}
+                            """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(body, "$.id");
+
+        // 2. save three positions in the wrong order: the last one is two hours later
+        Instant time = Instant.parse("2026-01-01T10:00:00Z");
+        trolleyPositionService.save("TR-301", new TrolleyPositionDto(35.82, 10.64, time.plusSeconds(10)));
+        trolleyPositionService.save("TR-301", new TrolleyPositionDto(35.81, 10.63, time));
+        trolleyPositionService.save("TR-301", new TrolleyPositionDto(35.83, 10.65, time.plusSeconds(7200)));
+
+        // 3. a viewer asks for one hour: two positions, the oldest first
+        mvc.perform(get("/api/trolley/" + id + "/positions")
+                        .param("from", "2026-01-01T10:00:00Z")
+                        .param("to", "2026-01-01T11:00:00Z")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_VIEWER"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].latitude").value(35.81))
+                .andExpect(jsonPath("$[1].latitude").value(35.82));
+
+        // 4. more than 24 hours is refused
+        mvc.perform(get("/api/trolley/" + id + "/positions")
+                        .param("from", "2026-01-01T10:00:00Z")
+                        .param("to", "2026-01-03T10:00:00Z")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_VIEWER"))))
+                .andExpect(status().isBadRequest());
+    }
 
 }

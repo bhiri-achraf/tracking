@@ -23,4 +23,6 @@ public interface TrolleyPositionRepository extends JpaRepository<TrolleyPosition
             """, nativeQuery = true)
     List<TrolleyPosition> findLatest();
     boolean existsByTrolleyIdAndRecordedAtAfter(Long trolleyId, Instant recordedAt);
+    // the route of one trolley, the oldest position first
+    List<TrolleyPosition> findByTrolleyIdAndRecordedAtBetweenOrderByRecordedAtAscIdAsc(Long trolleyId, Instant from, Instant to);
 }
