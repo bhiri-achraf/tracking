@@ -33,6 +33,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // the live connection: WebSocketConfig checks the token
                         .requestMatchers("/api/ws").permitAll()
+                        // the numbers for Prometheus: only on the private port 8087
+                        .requestMatchers("/actuator/health", "/actuator/prometheus").permitAll()
                         // the rest: any logged-in user
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
