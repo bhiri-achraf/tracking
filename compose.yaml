@@ -9,5 +9,11 @@ services:
       - "5436:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    command: mosquitto -c /mosquitto-no-auth.conf
+    ports:
+      - "127.0.0.1:1883:1883"
 volumes:
   db-data:
