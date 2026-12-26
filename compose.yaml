@@ -1,6 +1,8 @@
 services:
   postgres:
-    image: postgres:17
+    image: postgis/postgis:17-3.6
+    labels:
+      org.springframework.boot.service-connection: postgres
     environment:
       - POSTGRES_DB=tracking
       - POSTGRES_PASSWORD=tracking
