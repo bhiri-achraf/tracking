@@ -4,6 +4,7 @@ import com.tracking.tracking.trolley.entity.TrolleyPosition;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.time.Instant;
 import java.util.List;
 
 public interface TrolleyPositionRepository extends JpaRepository<TrolleyPosition, Long> {
@@ -21,4 +22,5 @@ public interface TrolleyPositionRepository extends JpaRepository<TrolleyPosition
             ) newest
             """, nativeQuery = true)
     List<TrolleyPosition> findLatest();
+    boolean existsByTrolleyIdAndRecordedAtAfter(Long trolleyId, Instant recordedAt);
 }

@@ -30,4 +30,15 @@ public class Zone extends BaseEntity {
     @Column(nullable = false)
     private boolean active = true;
 
+    private static final double EARTH_RADIUS_METERS = 6_371_000;
+
+    // is this point inside the circle? (haversine formula: a distance on a round Earth)
+    public boolean contains(double latitude, double longitude) {
+        double sinLat = Math.sin(Math.toRadians(latitude - centerLatitude) / 2);
+        double sinLng = Math.sin(Math.toRadians(longitude - centerLongitude) / 2);
+        double a = sinLat * sinLat
+                + Math.cos(Math.toRadians(centerLatitude)) * Math.cos(Math.toRadians(latitude)) * sinLng * sinLng;
+        double distance = 2 * EARTH_RADIUS_METERS * Math.asin(Math.sqrt(a));
+        return distance <= radiusMeters;
+    }
 }
